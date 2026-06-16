@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>기상 체크 앱</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060b14;
+  --surface: #0d1520;
+  --card: #111d2e;
+  --border: #1e2f46;
+  --accent-gold: #f5c842;
+  --accent-blue: #4ab3f4;
+  --accent-rose: #f4607a;
+  --accent-green: #3ddba0;
+  --text: #e8f1fb;
+  --muted: #5a7a9a;
+  --muted2: #8aa5bf;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans KR', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 16px 60px;
+}
+
+/* ─── 헤더 ─── */
+.app-header {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+
+.app-title {
+  font-family: 'Black Han Sans', sans-serif;
+  font-size: 1.6rem;
+  background: linear-gradient(120deg, var(--accent-gold), var(--accent-blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.live-clock {
+  font-size: 0.85rem;
+  color: var(--muted2);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+/* ─── URL 박스 ─── */
+.url-box {
+  width: 100%;
+  max-width: 480px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 20px;
+}
+.url-box label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent-blue);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.url-row { display: flex; gap: 8px; }
+.url-box input {
+  flex: 1;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 0.8rem;
+  padding: 9px 12px;
+  outline: none;
+  font-family: 'Noto Sans KR', sans-serif;
+  transition: border-color 0.2s;
+}
+.url-box input:focus { border-color: var(--accent-blue); }
+.url-box input::placeholder { color: #2a4060; }
+.btn-sm {
+  background: var(--accent-blue);
+  color: #060b14;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-weight: 700;
+  font-size: 0.8rem;
+  cursor: pointer;
+  font-family: 'Black Han Sans', sans-serif;
+  white-space: nowrap;
+  transition: opacity 0.15s;
+}
+.btn-sm:hover { opacity: 0.82; }
+.url-msg { margin-top: 7px; font-size: 0.75rem; min-height: 16px; }
+.url-msg.ok { color: var(--accent-green); }
+.url-msg.err { color: var(--accent-rose); }
+
+/* ─── 목표 설정 카드 ─── */
+.card {
+  width: 100%;
+  max-width: 480px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 22px 22px 20px;
+  margin-bottom: 16px;
+}
+.card-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted2);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.time-setting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.time-input-wrap { position: relative; flex: 1; }
+input[type="time"] {
+  width: 100%;
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 2rem;
+  font-family: 'Black Han Sans', sans-serif;
+  padding: 14px 18px;
+  outline: none;
+  transition: border-color 0.2s;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+input[type="time"]:focus { border-color: var(--accent-gold); }
+input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(0.6); cursor: pointer; }
+
+.btn-set {
+  background: var(--accent-gold);
+  color: #060b14;
+  border: none;
+  border-radius: 12px;
+  padding: 14px 20px;
+  font-family: 'Black Han Sans', sans-serif;
+  font-size: 0.95rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s, transform 0.1s;
+}
+.btn-set:hover { opacity: 0.88; }
+.btn-set:active { transform: scale(0.96); }
+
+.target-display {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--card);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+.target-display .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent-gold);
+  flex-shrink: 0;
+}
+.target-display .tgt-label { font-size: 0.78rem; color: var(--muted2); }
+.target-display .tgt-time {
+  font-family: 'Black Han Sans', sans-serif;
+  font-size: 1.05rem;
+  color: var(--accent-gold);
+  margin-left: 4px;
+}
+.target-display .tgt-range { font-size: 0.72rem; color: var(--muted); margin-left: auto; }
+
+/* ─── 기상 버튼 ─── */
+.wake-section {
+  width: 100%;
+  max-width: 480px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.btn-wake {
+  width: 100%;
+  background: linear-gradient(135deg, #1a3a5c, #0d2240);
+  border: 2px solid var(--accent-blue);
+  border-radius: 18px;
+  padding: 26px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.18s;
+  position: relative;
+  overflow: hidden;
+}
+.btn-wake::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 120%, rgba(74,179,244,0.12), transparent 70%);
+  pointer-events: none;
+}
+.btn-wake:hover { border-color: var(--accent-gold); transform: translateY(-2px); box-shadow: 0 8px 32px rgba(74,179,244,0.15); }
+.btn-wake:active { transform: scale(0.98); }
+.btn-wake:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+.wake-icon { font-size: 3rem; line-height: 1; }
+.wake-label {
+  font-family: 'Black Han Sans', sans-serif;
+  font-size: 1.3rem;
+  color: var(--accent-blue);
+}
+.wake-sub { font-size: 0.78rem; color: var(--muted2); }
+
+/* ─── 결과 카드 ─── */
+.result-card {
+  width: 100%;
+  max-width: 480px;
+  background: var(--surface);
+  border-radius: 18px;
+  padding: 24px 22px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  display: none;
+  animation: slideUp 0.35s ease;
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.result-card.show { display: block; }
+
+.result-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.result-emoji { font-size: 2.6rem; }
+.result-headline {
+  font-family: 'Black Han Sans', sans-serif;
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+.result-headline.early { color: var(--accent-green); }
+.result-headline.late  { color: var(--accent-rose); }
+.result-headline.exact { color: var(--accent-gold); }
+
+.result-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.rg-item {
+  background: var(--card);
+  border-radius: 10px;
+  padding: 12px 10px;
+  text-align: center;
+  border: 1px solid var(--border);
+}
+.rg-label { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px; }
+.rg-val {
+  font-family: 'Black Han Sans', sans-serif;
+  font-size: 1.15rem;
+}
+.rg-val.pos { color: var(--accent-green); }
+.rg-val.neg { color: var(--accent-rose); }
+.rg-val.neu { color: var(--accent-gold); }
+
+.score-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+.score-badge .sb-label { font-size: 0.82rem; color: var(--muted2); }
+.score-badge .sb-score {
+  font-family: 'Black Han Sans', sans-serif;
+  font-size: 2rem;
+}
+.score-badge .sb-score.pos { color: var(--accent-green); }
+.score-badge .sb-score.neg { color: var(--accent-rose); }
+.score-badge .sb-unit { font-size: 0.82rem; color: var(--muted2); }
+.save-msg { margin-top: 10px; font-size: 0.78rem; color: var(--muted); text-align: center; min-height: 18px; }
+.save-msg.ok { color: var(--accent-green); }
+.save-msg.err { color: var(--accent-rose); }
+
+/* ─── 주간 리포트 ─── */
+.week-card {
+  width: 100%;
+  max-width: 480px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 22px;
+  margin-bottom: 16px;
+}
+
+.week-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.week-title {
+  font-family: 'Black Han Sans', sans-serif;
+  font-size: 1rem;
+  color: var(--accent-blue);
+}
+.week-range { font-size: 0.75rem; color: var(--muted); }
+
+.week-score-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.ws-big {
+  font-family: 'Black Han Sans', sans-serif;
+  font-size: 3.2rem;
+  line-height: 1;
+}
+.ws-big.hi  { color: var(--accent-gold); }
+.ws-big.mid { color: var(--accent-blue); }
+.ws-big.low { color: var(--accent-rose); }
+.ws-meta { display: flex; flex-direction: column; gap: 3px; padding-bottom: 6px; }
+.ws-days { font-size: 0.78rem; color: var(--muted2); }
+.ws-avg  { font-size: 0.78rem; color: var(--muted); }
+
+.week-comment {
+  padding: 14px 16px;
+  background: var(--card);
+  border-radius: 12px;
+  border-left: 3px solid var(--accent-gold);
+  font-size: 0.9rem;
+  line-height: 1.7;
+  color: var(--text);
+}
+
+.week-bar-wrap { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+.day-bar-row { display: flex; align-items: center; gap: 8px; }
+.day-label { font-size: 0.72rem; color: var(--muted2); width: 24px; text-align: right; flex-shrink: 0; }
+.day-bar-track {
+  flex: 1; height: 8px; background: var(--card);
+  border-radius: 4px; overflow: hidden; position: relative;
+}
+.day-bar-fill {
+  height: 100%; border-radius: 4px;
+  transition: width 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.day-bar-fill.pos { background: var(--accent-green); }
+.day-bar-fill.neg { background: var(--accent-rose); }
+.day-score-lbl { font-size: 0.72rem; color: var(--muted2); width: 32px; text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+
+.btn-week-reset {
+  margin-top: 12px;
+  width: 100%;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: 'Noto Sans KR', sans-serif;
+  transition: border-color 0.15s;
+}
+.btn-week-reset:hover { border-color: var(--accent-rose); color: var(--accent-rose); }
+
+/* ─── 기록 테이블 ─── */
+.history-card {
+  width: 100%;
+  max-width: 480px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px 18px;
+}
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.history-title {
+  font-family: 'Black Han Sans', sans-serif;
+  font-size: 1rem;
+  color: var(--accent-blue);
+}
+.btn-clr {
+  background: transparent; border: 1px solid var(--border);
+  color: var(--muted); border-radius: 8px; padding: 5px 12px;
+  font-size: 0.72rem; cursor: pointer; font-family: 'Noto Sans KR', sans-serif;
+  transition: border-color 0.15s;
+}
+.btn-clr:hover { border-color: var(--accent-rose); color: var(--accent-rose); }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+th {
+  text-align: left; padding: 7px 8px;
+  color: var(--muted); font-size: 0.68rem;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+td { padding: 9px 8px; border-bottom: 1px solid #0d1520; vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+
+.tag {
+  display: inline-block; padding: 2px 9px;
+  border-radius: 20px; font-size: 0.72rem; font-weight: 700;
+}
+.tag.early { background: #0a2e20; color: var(--accent-green); }
+.tag.late  { background: #2e0a14; color: var(--accent-rose); }
+.tag.exact { background: #2e2a08; color: var(--accent-gold); }
+
+.empty { text-align: center; padding: 28px; color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+
+<!-- 헤더 -->
+<div class="app-header">
+  <div class="app-title">🌅 기상 체크</div>
+  <div class="live-clock" id="liveClock">--:--:--</div>
+</div>
+
+<!-- Apps Script URL -->
+<div class="url-box">
+  <label>📋 Google Apps Script 배포 URL</label>
+  <div class="url-row">
+    <input type="text" id="scriptUrl" placeholder="https://script.google.com/macros/s/.../exec"/>
+    <button class="btn-sm" onclick="saveUrl()">저장</button>
+  </div>
+  <div class="url-msg" id="urlMsg"></div>
+</div>
+
+<!-- 목표 기상 시간 설정 -->
+<div class="card">
+  <div class="card-title">⏰ 목표 기상 시간 설정</div>
+  <div class="time-setting">
+    <div class="time-input-wrap">
+      <input type="time" id="targetTime" value="07:00"/>
+    </div>
+    <button class="btn-set" onclick="setTarget()">설정</button>
+  </div>
+  <div class="target-display" id="targetDisplay" style="display:none">
+    <div class="dot"></div>
+    <span class="tgt-label">목표</span>
+    <span class="tgt-time" id="tgtTimeText">--:--</span>
+    <span class="tgt-range" id="tgtRangeText"></span>
+  </div>
+</div>
+
+<!-- 기상 버튼 -->
+<div class="wake-section">
+  <button class="btn-wake" id="wakeBtn" onclick="checkWake()" disabled>
+    <div class="wake-icon">🛏️</div>
+    <div class="wake-label">지금 일어났어요!</div>
+    <div class="wake-sub" id="wakeSub">목표 시간을 먼저 설정해주세요</div>
+  </button>
+</div>
+
+<!-- 결과 카드 -->
+<div class="result-card" id="resultCard">
+  <div class="result-top">
+    <div class="result-emoji" id="resEmoji">🌟</div>
+    <div>
+      <div class="result-headline" id="resHeadline">잘 일어났어요!</div>
+    </div>
+  </div>
+  <div class="result-grid">
+    <div class="rg-item">
+      <div class="rg-label">목표</div>
+      <div class="rg-val neu" id="resTarget">--:--</div>
+    </div>
+    <div class="rg-item">
+      <div class="rg-label">기상</div>
+      <div class="rg-val neu" id="resActual">--:--</div>
+    </div>
+    <div class="rg-item">
+      <div class="rg-label">차이</div>
+      <div class="rg-val" id="resDiff">--분</div>
+    </div>
+  </div>
+  <div class="score-badge">
+    <span class="sb-label">획득 점수</span>
+    <span class="sb-score" id="resScore">0</span>
+    <span class="sb-unit">점</span>
+  </div>
+  <div class="save-msg" id="saveMsg"></div>
+</div>
+
+<!-- 주간 리포트 -->
+<div class="week-card">
+  <div class="week-header">
+    <div class="week-title">📊 이번 주 리포트</div>
+    <div class="week-range" id="weekRange">--</div>
+  </div>
+  <div class="week-score-row">
+    <div class="ws-big" id="weekTotal">0</div>
+    <div class="ws-meta">
+      <div class="ws-days" id="weekDays">0일 기록</div>
+      <div class="ws-avg"  id="weekAvg">일평균 0점</div>
+    </div>
+  </div>
+  <div class="week-comment" id="weekComment">이번 주 기록이 없어요. 목표를 설정하고 첫 기상을 체크해보세요! 🌄</div>
+  <div class="week-bar-wrap" id="weekBars"></div>
+  <button class="btn-week-reset" onclick="resetWeek()">이번 주 기록 초기화</button>
+</div>
+
+<!-- 전체 기록 -->
+<div class="history-card">
+  <div class="history-header">
+    <div class="history-title">📋 기상 기록</div>
+    <button class="btn-clr" onclick="clearHistory()">전체 초기화</button>
+  </div>
+  <div id="historyWrap"><div class="empty">아직 기록이 없어요 ☝️ 위에서 기상 버튼을 눌러보세요!</div></div>
+</div>
+
+<script>
+// ──────────────────────────────
+// 상수 & 상태
+// ──────────────────────────────
+const DAY_NAMES = ['일','월','화','수','목','금','토'];
+const SCORE_WINDOW = 30; // ±30분
+
+let targetMinutes = null; // 오늘 목표 (자정 기준 분)
+let scriptUrl = '';
+let history = [];
+let todayChecked = false;
+
+// ──────────────────────────────
+// 초기화
+// ──────────────────────────────
+window.onload = () => {
+  // 저장된 URL
+  const savedUrl = localStorage.getItem('gasUrl_wake');
+  if (savedUrl) { scriptUrl = savedUrl; document.getElementById('scriptUrl').value = savedUrl; setUrlMsg('✅ 저장된 URL 불러옴', 'ok'); }
+
+  // 저장된 목표 시간
+  const savedTarget = localStorage.getItem('wakeTarget');
+  if (savedTarget) applyTarget(savedTarget);
+
+  // 기록 불러오기
+  const saved = localStorage.getItem('wakeHistory');
+  if (saved) { try { history = JSON.parse(saved); } catch(e){} }
+
+  // 오늘 이미 체크했는지
+  const todayKey = todayDateStr();
+  todayChecked = history.some(r => r.date === todayKey);
+  if (todayChecked) disableWakeBtn('오늘은 이미 체크했어요 ✅');
+
+  renderHistory();
+  renderWeekReport();
+  startClock();
+};
+
+function startClock() {
+  const el = document.getElementById('liveClock');
+  function tick() {
+    const now = new Date();
+    el.textContent = now.toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false});
+  }
+  tick();
+  setInterval(tick, 1000);
+}
+
+// ──────────────────────────────
+// URL 저장
+// ──────────────────────────────
+function saveUrl() {
+  const v = document.getElementById('scriptUrl').value.trim();
+  if (!v.startsWith('https://script.google.com')) { setUrlMsg('❌ 올바른 Apps Script URL을 입력해주세요', 'err'); return; }
+  scriptUrl = v;
+  localStorage.setItem('gasUrl_wake', v);
+  setUrlMsg('✅ URL이 저장되었습니다', 'ok');
+}
+function setUrlMsg(msg, type) {
+  const el = document.getElementById('urlMsg');
+  el.textContent = msg; el.className = 'url-msg ' + (type||'');
+}
+
+// ──────────────────────────────
+// 목표 시간 설정
+// ──────────────────────────────
+function setTarget() {
+  const val = document.getElementById('targetTime').value;
+  if (!val) return;
+  localStorage.setItem('wakeTarget', val);
+  applyTarget(val);
+}
+
+function applyTarget(val) {
+  const [h, m] = val.split(':').map(Number);
+  targetMinutes = h * 60 + m;
+  document.getElementById('targetTime').value = val;
+  document.getElementById('tgtTimeText').textContent = val;
+
+  const early = minToHHMM(targetMinutes - SCORE_WINDOW);
+  const late  = minToHHMM(targetMinutes + SCORE_WINDOW);
+  document.getElementById('tgtRangeText').textContent = `활성 구간: ${early} ~ ${late}`;
+  document.getElementById('targetDisplay').style.display = 'flex';
+
+  if (!todayChecked) enableWakeBtn();
+}
+
+function enableWakeBtn() {
+  const btn = document.getElementById('wakeBtn');
+  btn.disabled = false;
+  document.getElementById('wakeSub').textContent = '버튼을 눌러 기상 시간을 기록하세요';
+  btn.querySelector('.wake-icon').textContent = '☀️';
+}
+function disableWakeBtn(msg) {
+  const btn = document.getElementById('wakeBtn');
+  btn.disabled = true;
+  document.getElementById('wakeSub').textContent = msg || '오늘은 이미 체크했어요 ✅';
+  btn.querySelector('.wake-icon').textContent = '✅';
+}
+
+// ──────────────────────────────
+// 기상 체크
+// ──────────────────────────────
+function checkWake() {
+  if (targetMinutes === null) { alert('목표 시간을 먼저 설정해주세요!'); return; }
+
+  const now = new Date();
+  const actualMinutes = now.getHours() * 60 + now.getMinutes();
+  const diff = actualMinutes - targetMinutes; // 음수=일찍, 양수=늦게
+
+  let score, type, emoji, headline, diffLabel;
+
+  if (diff < -SCORE_WINDOW) {
+    // 30분 초과 일찍
+    score = 30; type = 'early'; emoji = '🚀'; headline = '무려 30분 이상 일찍!';
+    diffLabel = `${Math.abs(diff)}분 일찍 (최대 +30점)`;
+  } else if (diff > SCORE_WINDOW) {
+    // 30분 초과 늦게
+    score = -30; type = 'late'; emoji = '😴'; headline = '30분 이상 늦게 일어났어요';
+    diffLabel = `${diff}분 늦게 (최소 -30점)`;
+  } else if (diff < 0) {
+    // 일찍
+    score = Math.abs(diff); type = 'early'; emoji = '🌤️'; headline = `${Math.abs(diff)}분 일찍 일어났어요!`;
+    diffLabel = `${Math.abs(diff)}분 일찍`;
+  } else if (diff === 0) {
+    score = 30; type = 'exact'; emoji = '🎯'; headline = '정확히 맞췄어요!';
+    diffLabel = '정각';
+  } else {
+    // 늦게
+    score = -diff; type = 'late'; emoji = '😅'; headline = `${diff}분 늦게 일어났어요`;
+    diffLabel = `${diff}분 늦게`;
+  }
+
+  const dateStr = todayDateStr();
+  const timeStr = now.toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false});
+  const record = {
+    date: dateStr,
+    time: timeStr,
+    target: minToHHMM(targetMinutes),
+    diff, score, type
+  };
+
+  history.unshift(record);
+  localStorage.setItem('wakeHistory', JSON.stringify(history));
+  todayChecked = true;
+  disableWakeBtn();
+
+  // 결과 카드 표시
+  const rc = document.getElementById('resultCard');
+  document.getElementById('resEmoji').textContent = emoji;
+  const hl = document.getElementById('resHeadline');
+  hl.textContent = headline;
+  hl.className = 'result-headline ' + type;
+  document.getElementById('resTarget').textContent = minToHHMM(targetMinutes);
+  document.getElementById('resActual').textContent = timeStr.slice(0,5);
+  const diffEl = document.getElementById('resDiff');
+  diffEl.textContent = diffLabel;
+  diffEl.className = 'rg-val ' + (type === 'early' ? 'pos' : type === 'late' ? 'neg' : 'neu');
+  const scoreEl = document.getElementById('resScore');
+  scoreEl.textContent = (score >= 0 ? '+' : '') + score;
+  scoreEl.className = 'sb-score ' + (score >= 0 ? 'pos' : 'neg');
+  rc.classList.add('show');
+  rc.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  renderHistory();
+  renderWeekReport();
+  sendToSheet(record);
+}
+
+// ──────────────────────────────
+// 주간 리포트
+// ──────────────────────────────
+function renderWeekReport() {
+  const weekDates = getThisWeekDates();
+  document.getElementById('weekRange').textContent = `${weekDates[0]} ~ ${weekDates[6]}`;
+
+  const weekRecords = history.filter(r => weekDates.includes(r.date));
+  const total = weekRecords.reduce((s, r) => s + r.score, 0);
+  const days  = weekRecords.length;
+  const avg   = days ? Math.round(total / days) : 0;
+
+  const totalEl = document.getElementById('weekTotal');
+  totalEl.textContent = (total >= 0 ? '+' : '') + total;
+  totalEl.className = 'ws-big ' + (total >= 30 ? 'hi' : total >= 0 ? 'mid' : 'low');
+  document.getElementById('weekDays').textContent = `${days}일 기록`;
+  document.getElementById('weekAvg').textContent = `일평균 ${avg >= 0 ? '+' : ''}${avg}점`;
+
+  // 코멘트
+  let comment;
+  if (days === 0) {
+    comment = '이번 주 기록이 없어요. 목표를 설정하고 첫 기상을 체크해보세요! 🌄';
+  } else if (total >= 120) {
+    comment = '🏆 완벽한 한 주! 매일 목표보다 훨씬 일찍 일어났군요. 당신의 아침은 황금 같아요. 이 루틴을 계속 유지해보세요!';
+  } else if (total >= 90) {
+    comment = '🌟 아주 훌륭해요! 꾸준히 일찍 일어나는 습관이 자리잡혀 가고 있어요. 앞으로도 이 리듬을 지켜가세요.';
+  } else if (total >= 60) {
+    comment = '☀️ 좋은 한 주였어요! 대부분 목표 시간을 잘 지켰어요. 조금만 더 노력하면 완벽해질 거예요.';
+  } else if (total >= 30) {
+    comment = '👍 나쁘지 않아요! 어느 정도 목표를 지켰어요. 조금 더 일찍 자고 일찍 일어나는 습관을 만들어봐요.';
+  } else if (total >= 0) {
+    comment = '😐 그저 그랬던 한 주예요. 목표 시간에 거의 맞게 일어났지만, 더 일찍 일어나는 도전을 해봐요!';
+  } else if (total >= -30) {
+    comment = '😟 조금 아쉬운 한 주였어요. 늦게 일어나는 날이 있었네요. 취침 시간을 앞당겨 보는 건 어떨까요?';
+  } else if (total >= -60) {
+    comment = '😰 많이 힘들었던 한 주군요. 수면 루틴을 점검해봐요. 일정한 시간에 잠드는 것부터 시작해봐요.';
+  } else {
+    comment = '🛑 이번 주는 수면 관리가 필요해 보여요. 부담 없이 목표 시간을 조정해도 괜찮아요. 무리하지 말고 천천히 개선해봐요.';
+  }
+  document.getElementById('weekComment').textContent = comment;
+
+  // 바 차트
+  const bars = document.getElementById('weekBars');
+  bars.innerHTML = '';
+  const dayShorts = ['일','월','화','수','목','금','토'];
+  weekDates.forEach((d, i) => {
+    const rec = weekRecords.find(r => r.date === d);
+    const s = rec ? rec.score : null;
+    const pct = s !== null ? Math.min(Math.abs(s) / 30 * 100, 100) : 0;
+    const cls = s === null ? '' : s >= 0 ? 'pos' : 'neg';
+    const lbl = s === null ? '-' : (s >= 0 ? '+' : '') + s;
+    bars.innerHTML += `
+      <div class="day-bar-row">
+        <div class="day-label">${dayShorts[i]}</div>
+        <div class="day-bar-track">
+          <div class="day-bar-fill ${cls}" style="width:${pct}%"></div>
+        </div>
+        <div class="day-score-lbl">${lbl}</div>
+      </div>`;
+  });
+}
+
+function getThisWeekDates() {
+  const today = new Date();
+  const dow = today.getDay(); // 0=일
+  const dates = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - dow + i);
+    dates.push(dateStr(d));
+  }
+  return dates;
+}
+
+function resetWeek() {
+  if (!confirm('이번 주 기록을 초기화할까요?')) return;
+  const weekDates = getThisWeekDates();
+  history = history.filter(r => !weekDates.includes(r.date));
+  localStorage.setItem('wakeHistory', JSON.stringify(history));
+  todayChecked = false;
+  if (targetMinutes !== null) enableWakeBtn();
+  document.getElementById('resultCard').classList.remove('show');
+  renderHistory();
+  renderWeekReport();
+}
+
+// ──────────────────────────────
+// 기록 렌더
+// ──────────────────────────────
+function renderHistory() {
+  const wrap = document.getElementById('historyWrap');
+  if (history.length === 0) {
+    wrap.innerHTML = '<div class="empty">아직 기록이 없어요 ☝️ 위에서 기상 버튼을 눌러보세요!</div>';
+    return;
+  }
+  const rows = history.slice(0, 14).map(r => {
+    const tagCls = r.type === 'early' ? 'early' : r.type === 'late' ? 'late' : 'exact';
+    const tagLbl = r.type === 'early' ? '일찍' : r.type === 'late' ? '늦게' : '정각';
+    const scoreTxt = (r.score >= 0 ? '+' : '') + r.score + '점';
+    return `<tr>
+      <td style="color:var(--muted2);font-size:0.75rem">${r.date}</td>
+      <td style="font-variant-numeric:tabular-nums">${r.time ? r.time.slice(0,5) : '--'}</td>
+      <td>${r.target}</td>
+      <td><span class="tag ${tagCls}">${tagLbl}</span></td>
+      <td style="font-family:'Black Han Sans',sans-serif;color:${r.score >= 0 ? 'var(--accent-green)' : 'var(--accent-rose)'}">${scoreTxt}</td>
+    </tr>`;
+  }).join('');
+  wrap.innerHTML = `<table>
+    <thead><tr><th>날짜</th><th>기상</th><th>목표</th><th>결과</th><th>점수</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+function clearHistory() {
+  if (!confirm('모든 기상 기록을 삭제할까요?')) return;
+  history = [];
+  localStorage.setItem('wakeHistory', JSON.stringify(history));
+  todayChecked = false;
+  if (targetMinutes !== null) enableWakeBtn();
+  document.getElementById('resultCard').classList.remove('show');
+  renderHistory();
+  renderWeekReport();
+}
+
+// ──────────────────────────────
+// Google Sheets 전송
+// ──────────────────────────────
+async function sendToSheet(record) {
+  const el = document.getElementById('saveMsg');
+  if (!scriptUrl) { el.textContent = '⚠️ Apps Script URL이 없어요'; el.className = 'save-msg err'; return; }
+  el.textContent = '💾 구글 시트에 저장 중...'; el.className = 'save-msg';
+  try {
+    const params = new URLSearchParams({
+      date: record.date,
+      time: record.time,
+      target: record.target,
+      diff: record.diff,
+      score: record.score,
+      type: record.type
+    });
+    await fetch(`${scriptUrl}?${params}`, { method: 'GET', mode: 'no-cors' });
+    el.textContent = '✅ 구글 시트에 저장되었습니다!'; el.className = 'save-msg ok';
+  } catch(e) {
+    el.textContent = '❌ 저장 실패: 네트워크 오류'; el.className = 'save-msg err';
+  }
+  setTimeout(() => { el.textContent = ''; el.className = 'save-msg'; }, 3000);
+}
+
+// ──────────────────────────────
+// 유틸
+// ──────────────────────────────
+function minToHHMM(m) {
+  m = ((m % 1440) + 1440) % 1440;
+  return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+}
+function todayDateStr() { return dateStr(new Date()); }
+function dateStr(d) {
+  return d.getFullYear() + '-' +
+    String(d.getMonth()+1).padStart(2,'0') + '-' +
+    String(d.getDate()).padStart(2,'0');
+}
+</script>
+</body>
+</html>
